@@ -1,0 +1,52 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// A reflection session — one conversation between the user and the Socratic guide
+model Session {
+  id        String    @id @default(cuid())
+  title     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  messages  Message[]
+  insights  Insight[]
+  actions   Action[]
+}
+
+/// A single message in a reflection session
+model Message {
+  id        String   @id @default(cuid())
+  role      String   // "user" or "assistant"
+  content   String
+  createdAt DateTime @default(now())
+  session   Session  @relation(fields: [sessionId], references: [id])
+  sessionId String
+}
+
+/// An insight surfaced during a session — a pattern, realization, or theme
+model Insight {
+  id        String   @id @default(cuid())
+  content   String
+  theme     String?  // e.g. "career", "relationships", "purpose"
+  createdAt DateTime @default(now())
+  session   Session  @relation(fields: [sessionId], references: [id])
+  sessionId String
+}
+
+/// An action the user committed to during a session
+model Action {
+  id          String    @id @default(cuid())
+  description String
+  status      String    @default("pending") // "pending", "in_progress", "completed", "dropped"
+  dueDate     DateTime?
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  session     Session   @relation(fields: [sessionId], references: [id])
+  sessionId   String
+}
